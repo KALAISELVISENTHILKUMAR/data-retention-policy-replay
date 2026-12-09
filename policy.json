@@ -1,0 +1,5 @@
+[
+  {"region":"test-west","effective":"2026-01-01T00:00:00Z","days":30},
+  {"region":"test-east","effective":"2026-01-01T00:00:00Z","days":120},
+  {"region":"test-west","effective":"2026-04-01T00:00:00Z","days":60}
+]

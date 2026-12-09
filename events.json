@@ -1,0 +1,9 @@
+[
+  {"id":"e1","at":"2026-01-02T00:00:00Z","record":"record-A","op":"ingest","region":"test-west"},
+  {"id":"e2","at":"2026-01-03T00:00:00Z","record":"record-B","op":"ingest","region":"test-west"},
+  {"id":"e3","at":"2026-01-04T00:00:00Z","record":"record-C","op":"ingest","region":"test-east"},
+  {"id":"e4","at":"2026-01-05T00:00:00Z","record":"record-D","op":"ingest","region":"unknown-region"},
+  {"id":"e5","at":"2026-01-07T00:00:00Z","record":"record-B","op":"hold","hold_id":"hold-01"},
+  {"id":"e6","at":"2026-02-02T00:00:00Z","record":"record-B","op":"hold","hold_id":"hold-02"},
+  {"id":"e7","at":"2026-02-03T00:00:00Z","record":"record-B","op":"release","hold_id":"hold-01"}
+]
