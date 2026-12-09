@@ -18,3 +18,13 @@ Record the printed `checkpoint` via a trusted channel separate from these inputs
 Two inputs are validated independently: the versioned regional policy and the append-ordered inventory/hold ledger. Live holds win over age eligibility; an unknown policy never yields eligibility. Policy is applied as of the replay cut-off (not necessarily the ingest date); expired future policies and events do not affect decisions, although the report pins the policy input as a whole. This is a deliberate model choice to discuss, not legal guidance. Output is a dry-run recommendation. There are no real objects, legal claims, enforcement integrations, or credentials. Production use would need independently governed checkpoints, durable transactional history, retention approval, and auditable policy ownership.
 
 AI-assisted placement lab. Run and modify it yourself before presenting it.
+
+## Live local mode
+
+Point the watcher at two distinct, operator-owned JSON files with the documented ledger and policy formats. It recomputes at the current UTC time, so a record can age into eligibility without another event. Publishing an updated ledger or policy also triggers a new report. Use an atomic file replacement to publish each input snapshot.
+
+```bash
+python3 retention_watch.py events.json policy.json status.json --poll 1
+```
+
+Use Ctrl-C to stop, or add `--once` for a single report. Only a changed decision or changed effective evidence is published. Reports are written by atomic replacement, and a torn/missing/invalid snapshot emits a warning without overwriting the last good report. Never treat a previously valid report as current during warnings; inspect its `as_of` field. Inputs are bounded to 4 MB per file. This is a real input-processing mode, not a connector to live cloud accounts, and it still never deletes anything.
