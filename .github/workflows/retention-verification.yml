@@ -1,0 +1,79 @@
+name: Retention replay evidence
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Run the test suite
+        run: python3 -m unittest discover -v
+      - name: Verify policy and hold decisions through the CLI
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+          import tempfile
+
+          cutoff = "2026-02-15T00:00:00Z"
+          def run(ledger, *options):
+              return subprocess.run(
+                  [sys.executable, "retention.py", str(ledger), "policy.json",
+                   "--as-of", cutoff, *options],
+                  check=False, capture_output=True, text=True,
+              )
+
+          baseline = run("events.json")
+          if baseline.returncode != 0:
+              raise SystemExit("Baseline replay did not succeed.")
+          output = json.loads(baseline.stdout)
+          statuses = {row["record"]: row["status"] for row in output["report"]["decisions"]}
+          expected = {"record-A": "eligible", "record-B": "hold",
+                      "record-C": "keep", "record-D": "unknown-policy"}
+          if statuses != expected:
+              raise SystemExit("Baseline fixture did not yield the four expected decisions.")
+          checkpoint = output["checkpoint"]
+          same = run("events.json", "--verify-pin", checkpoint)
+          if same.returncode != 0 or json.loads(same.stdout) != output:
+              raise SystemExit("Unchanged fixture did not verify against the baseline checkpoint.")
+
+          with tempfile.TemporaryDirectory() as folder:
+              edited = Path(folder) / "edited.json"
+              ledger = json.loads(Path("events.json").read_text(encoding="utf-8"))
+              ledger.append({"id": "e8", "at": "2026-02-04T00:00:00Z", "record": "record-B",
+                             "op": "release", "hold_id": "hold-02"})
+              edited.write_text(json.dumps(ledger), encoding="utf-8")
+              outcome = run(edited, "--verify-pin", checkpoint)
+              if outcome.returncode != 1 or outcome.stdout or outcome.stderr.strip() != "Checkpoint mismatch":
+                  raise SystemExit("Changed valid fixture was not rejected by the baseline pin.")
+              ledger[-1]["hold_id"] = "never-held"
+              edited.write_text(json.dumps(ledger), encoding="utf-8")
+              outcome = run(edited)
+              if outcome.returncode != 2 or outcome.stdout:
+                  raise SystemExit("Invalid hold release did not fail closed.")
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("""## Retention replay evidence
+          | Check | Result |
+          | --- | --- |
+          | Committed fictional case | Eligible, held, retained, and unknown-policy outcomes matched |
+          | Same fixture against run baseline checkpoint | Accepted |
+          | Changed valid ledger against run baseline checkpoint | Rejected with exit 1 |
+          | Release of a nonexistent hold | Rejected with exit 2 |
+
+          This replays a fictional policy model on demand. It does not connect to an account,
+          access real data, decide legal retention, or delete records.
+          """)
+          PY
