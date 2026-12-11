@@ -1,7 +1,13 @@
 # Data Retention Policy Replay
-**Advanced offline cloud governance lab.** The question is not “can I delete this object?” but “can I explain why it became eligible at a particular historical cut-off, including outstanding holds and the policy that applied?” This repository does not delete anything.
+**Cloud governance lab with local live input and hosted CI verification.** The question is not “can I delete this object?” but “can I explain why it became eligible at a particular historical cut-off, including outstanding holds and the policy that applied?” This repository does not delete anything.
 
-## Run
+## Run online in GitHub Actions
+
+[View the verified retention replay run](https://github.com/KALAISELVISENTHILKUMAR/data-retention-policy-replay/actions/runs/48715971768). On a trusted push to `main` or a manual dispatch from `main`, GitHub runs the Python suite and replays the committed fictional ledger. The job summary shows all four decisions, a successful checkpoint repeat, rejection of a changed ledger against the run's baseline checkpoint, and rejection of a release without its matching hold. The run's comparison pin tests repeatability; it is not an independently managed production pin.
+
+No cloud account, live cloud feed, production record, or deletion is involved. Do not commit personal or regulated retention records to this public repository. Use local mode for authorized inputs that cannot be public.
+
+## Run locally
 Use Python 3.10 or newer. No packages, API keys, network, or cloud account are required.
 
 ```bash
